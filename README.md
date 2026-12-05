@@ -93,4 +93,4 @@ open pntr_brush_test.png
 
 # License
 
-[MIT](LICENSE)
+[zlib/libpng](LICENSE)

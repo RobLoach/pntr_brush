@@ -8,6 +8,8 @@
 *       pntr https://github.com/robloach/pntr
 *
 *   CONFIGURATION:
+*       #define PNTR_BRUSH_MAX_PATHS 64
+*           The maximum number of path actions (move_to, line_to, arc) in one path.
 *
 *   LICENSE: zlib/libpng
 *
