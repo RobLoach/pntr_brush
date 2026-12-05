@@ -484,12 +484,49 @@ PNTR_BRUSH_API void pntr_brush_fill_text(pntr_brush* brush, const char* text, in
     pntr_draw_text(brush->dst, brush->font, text, posX, posY, brush->fillStyle);
 }
 
+/**
+ * Checks whether the given pixel of an image is visible, treating anything outside of it as empty.
+ */
+static bool pntr_brush_pixel_visible(pntr_image* image, int x, int y) {
+    if (x < 0 || y < 0 || x >= image->width || y >= image->height) {
+        return false;
+    }
+
+    return pntr_color_a(PNTR_BRUSH_PIXEL(image, x, y)) > 0;
+}
+
 PNTR_BRUSH_API void pntr_brush_stroke_text(pntr_brush* brush, const char* text, int posX, int posY) {
-    if (brush == NULL || brush->font == NULL) {
+    if (brush == NULL || brush->dst == NULL || brush->font == NULL) {
         return;
     }
 
-    pntr_draw_text(brush->dst, brush->font, text, posX, posY, brush->strokeStyle);
+    pntr_image* glyphs = pntr_gen_image_text(brush->font, text, PNTR_WHITE, PNTR_BLANK);
+    if (glyphs == NULL) {
+        return;
+    }
+
+    // Outline the glyphs by painting every empty pixel within lineWidth of a glyph pixel.
+    int lineWidth = brush->lineWidth < 1 ? 1 : brush->lineWidth;
+    for (int y = -lineWidth; y < glyphs->height + lineWidth; y++) {
+        for (int x = -lineWidth; x < glyphs->width + lineWidth; x++) {
+            if (pntr_brush_pixel_visible(glyphs, x, y)) {
+                continue;
+            }
+
+            bool outline = false;
+            for (int offsetY = -lineWidth; offsetY <= lineWidth && !outline; offsetY++) {
+                for (int offsetX = -lineWidth; offsetX <= lineWidth && !outline; offsetX++) {
+                    outline = pntr_brush_pixel_visible(glyphs, x + offsetX, y + offsetY);
+                }
+            }
+
+            if (outline) {
+                pntr_draw_point(brush->dst, posX + x, posY + y, brush->strokeStyle);
+            }
+        }
+    }
+
+    pntr_unload_image(glyphs);
 }
 
 PNTR_BRUSH_API int pntr_brush_measure_text(pntr_brush* brush, const char* text) {

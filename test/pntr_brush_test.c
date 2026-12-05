@@ -178,6 +178,40 @@ int main() {
         pntr_unload_image(canvas);
     }
 
+    // pntr_brush_stroke_text() outlines the glyphs that pntr_brush_fill_text() fills
+    {
+        pntr_image* filled = pntr_gen_image_color(60, 20, PNTR_WHITE);
+        pntr_image* stroked = pntr_gen_image_color(60, 20, PNTR_WHITE);
+        pntr_brush* filledBrush = pntr_load_brush(filled);
+        pntr_brush* strokedBrush = pntr_load_brush(stroked);
+        pntr_brush_font(filledBrush, font);
+        pntr_brush_font(strokedBrush, font);
+        pntr_brush_stroke_style(strokedBrush, PNTR_RED);
+
+        pntr_brush_fill_text(filledBrush, "pntr", 5, 5);
+        pntr_brush_stroke_text(strokedBrush, "pntr", 5, 5);
+
+        int outlinePixels = 0;
+        for (int y = 0; y < filled->height; y++) {
+            for (int x = 0; x < filled->width; x++) {
+                bool isGlyph = pntr_image_get_color(filled, x, y).value == PNTR_BLACK.value;
+                bool isOutline = pntr_image_get_color(stroked, x, y).value == PNTR_RED.value;
+
+                // The outline surrounds the glyphs without covering them.
+                assert(!(isGlyph && isOutline));
+                if (isOutline) {
+                    outlinePixels++;
+                }
+            }
+        }
+        assert(outlinePixels > 0);
+
+        pntr_unload_brush(filledBrush);
+        pntr_unload_brush(strokedBrush);
+        pntr_unload_image(filled);
+        pntr_unload_image(stroked);
+    }
+
     // pntr_brush_clear_rect()
     {
         pntr_image* canvas = pntr_gen_image_color(20, 20, PNTR_RED);
