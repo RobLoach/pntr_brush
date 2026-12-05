@@ -118,6 +118,17 @@ PNTR_BRUSH_API int pntr_brush_measure_text(pntr_brush* brush, const char* text);
 extern "C" {
 #endif
 
+/**
+ * A saved brush state, as a linked stack in pntr_brush.saved.
+ */
+typedef struct pntr_brush_state {
+    pntr_color fillStyle;
+    pntr_color strokeStyle;
+    int lineWidth;
+    pntr_font* font;
+    struct pntr_brush_state* next;
+} pntr_brush_state;
+
 PNTR_BRUSH_API pntr_brush* pntr_load_brush(pntr_image* dst) {
     if (dst == NULL) {
         return NULL;
@@ -141,8 +152,10 @@ PNTR_BRUSH_API void pntr_unload_brush(pntr_brush* brush) {
         return;
     }
 
-    if (brush->saved != NULL) {
-        pntr_unload_memory(brush->saved);
+    while (brush->saved != NULL) {
+        pntr_brush_state* state = (pntr_brush_state*)brush->saved;
+        brush->saved = state->next;
+        pntr_unload_memory(state);
     }
 
     pntr_unload_memory(brush);
@@ -340,12 +353,17 @@ PNTR_BRUSH_API void pntr_brush_save(pntr_brush* brush) {
         return;
     }
 
-    if (brush->saved == NULL) {
-        brush->saved = pntr_load_memory(sizeof(pntr_brush));
+    pntr_brush_state* state = (pntr_brush_state*)pntr_load_memory(sizeof(pntr_brush_state));
+    if (state == NULL) {
+        return;
     }
 
-    // TODO: Make an actual stack of saves.
-    pntr_memory_copy(brush->saved, brush, sizeof(pntr_brush));
+    state->fillStyle = brush->fillStyle;
+    state->strokeStyle = brush->strokeStyle;
+    state->lineWidth = brush->lineWidth;
+    state->font = brush->font;
+    state->next = (pntr_brush_state*)brush->saved;
+    brush->saved = state;
 }
 
 PNTR_BRUSH_API void pntr_brush_restore(pntr_brush* brush) {
@@ -353,10 +371,14 @@ PNTR_BRUSH_API void pntr_brush_restore(pntr_brush* brush) {
         return;
     }
 
-    // TODO: Restore stack -- pop off the top
-    pntr_memory_copy(brush, brush->saved, sizeof(pntr_brush));
-    pntr_unload_memory(brush->saved);
-    brush->saved = NULL;
+    // The current path is not part of the saved state.
+    pntr_brush_state* state = (pntr_brush_state*)brush->saved;
+    brush->fillStyle = state->fillStyle;
+    brush->strokeStyle = state->strokeStyle;
+    brush->lineWidth = state->lineWidth;
+    brush->font = state->font;
+    brush->saved = state->next;
+    pntr_unload_memory(state);
 }
 
 PNTR_BRUSH_API void pntr_brush_font(pntr_brush* brush, pntr_font* font) {

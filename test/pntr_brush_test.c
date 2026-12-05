@@ -110,6 +110,33 @@ int main() {
         pntr_brush_stroke_style(brush, PNTR_BLUE);
         pntr_brush_restore(brush);
         assert(brush->strokeStyle.value == (PNTR_RED).value);
+
+        // Nested saves restore in reverse order
+        pntr_brush_line_width(brush, 1);
+        pntr_brush_save(brush);
+        pntr_brush_line_width(brush, 2);
+        pntr_brush_fill_style(brush, PNTR_GREEN);
+        pntr_brush_save(brush);
+        pntr_brush_line_width(brush, 3);
+        pntr_brush_fill_style(brush, PNTR_BLUE);
+        pntr_brush_begin_path(brush);
+        pntr_brush_move_to(brush, 1, 1);
+        pntr_brush_restore(brush);
+        assert(brush->lineWidth == 2);
+        assert(brush->fillStyle.value == PNTR_GREEN.value);
+        assert(brush->pathSize == 1);
+        pntr_brush_restore(brush);
+        assert(brush->lineWidth == 1);
+        assert(brush->strokeStyle.value == PNTR_RED.value);
+
+        // Restoring an empty stack does nothing
+        pntr_brush_restore(brush);
+        assert(brush->lineWidth == 1);
+
+        // Unloading frees any states left on the stack
+        pntr_brush_save(brush);
+        pntr_brush_save(brush);
+        pntr_brush_begin_path(brush);
     }
 
     // pntr_brush_draw_fill_text()
