@@ -129,6 +129,8 @@ PNTR_BRUSH_API pntr_brush* pntr_load_brush(pntr_image* dst) {
     }
 
     brush->dst = dst;
+    brush->saved = NULL;
+    brush->font = NULL;
     pntr_brush_reset(brush);
 
     return brush;
@@ -199,6 +201,10 @@ PNTR_BRUSH_API void pntr_brush_begin_path(pntr_brush* brush) {
 }
 
 PNTR_BRUSH_API void pntr_brush_move_to(pntr_brush* brush, int posX, int posY) {
+    if (brush == NULL || brush->pathSize >= PNTR_BRUSH_MAX_PATHS) {
+        return;
+    }
+
     brush->path[brush->pathSize++] = PNTR_CLITERAL(pntr_brush_action) {
         .type = PNTR_BRUSH_ACTION_TYPE_MOVE_TO,
         .position = PNTR_CLITERAL(pntr_vector) {
@@ -209,6 +215,10 @@ PNTR_BRUSH_API void pntr_brush_move_to(pntr_brush* brush, int posX, int posY) {
 }
 
 PNTR_BRUSH_API void pntr_brush_line_to(pntr_brush* brush, int posX, int posY) {
+    if (brush == NULL || brush->pathSize >= PNTR_BRUSH_MAX_PATHS) {
+        return;
+    }
+
     brush->path[brush->pathSize++] = PNTR_CLITERAL(pntr_brush_action) {
         .type = PNTR_BRUSH_ACTION_TYPE_LINE_TO,
         .position = PNTR_CLITERAL(pntr_vector) {
@@ -219,6 +229,10 @@ PNTR_BRUSH_API void pntr_brush_line_to(pntr_brush* brush, int posX, int posY) {
 }
 
 PNTR_BRUSH_API void pntr_brush_arc(pntr_brush* brush, int centerX, int centerY, float radius, float startAngle, float endAngle, int segments) {
+    if (brush == NULL || brush->pathSize >= PNTR_BRUSH_MAX_PATHS) {
+        return;
+    }
+
     brush->path[brush->pathSize++] = PNTR_CLITERAL(pntr_brush_action) {
         .type = PNTR_BRUSH_ACTION_TYPE_ARC,
         .position = PNTR_CLITERAL(pntr_vector) {
@@ -270,7 +284,8 @@ PNTR_BRUSH_API void pntr_brush_fill(pntr_brush* brush) {
 
     pntr_vector brushPosition = { 0 };
 
-    pntr_vector points[PNTR_BRUSH_MAX_PATHS];
+    // Each line adds both of its end points.
+    pntr_vector points[PNTR_BRUSH_MAX_PATHS * 2];
     int pointsSize = 0;
 
     for (int i = 0; i < brush->pathSize; i++) {

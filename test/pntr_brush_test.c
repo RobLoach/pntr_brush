@@ -59,6 +59,21 @@ int main() {
     brush->strokeStyle = PNTR_RED;
     pntr_brush_stroke(brush);
 
+    // Paths longer than PNTR_BRUSH_MAX_PATHS are truncated
+    {
+        pntr_brush_begin_path(brush);
+        pntr_brush_move_to(brush, 10, 200);
+        for (int i = 0; i < PNTR_BRUSH_MAX_PATHS * 2; i++) {
+            pntr_brush_line_to(brush, 10 + i % 20, 200 + i % 30);
+        }
+        assert(brush->pathSize == PNTR_BRUSH_MAX_PATHS);
+        pntr_brush_close_path(brush);
+        assert(brush->pathSize == PNTR_BRUSH_MAX_PATHS);
+        pntr_brush_fill(brush);
+        pntr_brush_stroke(brush);
+        pntr_brush_begin_path(brush);
+    }
+
     // pntr_brush_save(), pntr_brush_restore()
     {
         pntr_brush_reset(brush);
