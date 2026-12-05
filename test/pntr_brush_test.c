@@ -74,6 +74,46 @@ int main() {
         pntr_brush_begin_path(brush);
     }
 
+    // pntr_brush_fill() fills each sub-path separately
+    {
+        pntr_image* canvas = pntr_gen_image_color(40, 20, PNTR_WHITE);
+        pntr_brush* fillBrush = pntr_load_brush(canvas);
+        pntr_brush_fill_style(fillBrush, PNTR_RED);
+
+        pntr_brush_begin_path(fillBrush);
+        pntr_brush_move_to(fillBrush, 1, 1);
+        pntr_brush_line_to(fillBrush, 9, 1);
+        pntr_brush_line_to(fillBrush, 1, 9);
+        pntr_brush_move_to(fillBrush, 30, 1);
+        pntr_brush_line_to(fillBrush, 38, 1);
+        pntr_brush_line_to(fillBrush, 30, 9);
+        pntr_brush_fill(fillBrush);
+        assert(pntr_image_get_color(canvas, 3, 3).value == PNTR_RED.value);
+        assert(pntr_image_get_color(canvas, 32, 3).value == PNTR_RED.value);
+        assert(pntr_image_get_color(canvas, 20, 5).value == PNTR_WHITE.value);
+
+        pntr_unload_brush(fillBrush);
+        pntr_unload_image(canvas);
+    }
+
+    // pntr_brush_fill() includes arcs in the path
+    {
+        pntr_image* canvas = pntr_gen_image_color(20, 20, PNTR_WHITE);
+        pntr_brush* fillBrush = pntr_load_brush(canvas);
+        pntr_brush_fill_style(fillBrush, PNTR_RED);
+
+        // A quarter circle wedge from the center
+        pntr_brush_begin_path(fillBrush);
+        pntr_brush_move_to(fillBrush, 2, 2);
+        pntr_brush_arc(fillBrush, 2, 2, 15, 0, 90, 16);
+        pntr_brush_fill(fillBrush);
+        assert(pntr_image_get_color(canvas, 6, 6).value == PNTR_RED.value);
+        assert(pntr_image_get_color(canvas, 16, 16).value == PNTR_WHITE.value);
+
+        pntr_unload_brush(fillBrush);
+        pntr_unload_image(canvas);
+    }
+
     // pntr_brush_clear_rect()
     {
         pntr_image* canvas = pntr_gen_image_color(20, 20, PNTR_RED);

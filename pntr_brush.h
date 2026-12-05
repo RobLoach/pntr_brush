@@ -120,6 +120,24 @@ PNTR_BRUSH_API int pntr_brush_measure_text(pntr_brush* brush, const char* text);
 extern "C" {
 #endif
 
+#ifndef PNTR_BRUSH_SINF
+    #ifdef PNTR_SINF
+        #define PNTR_BRUSH_SINF PNTR_SINF
+    #else
+        #include <math.h>
+        #define PNTR_BRUSH_SINF sinf
+    #endif
+#endif
+
+#ifndef PNTR_BRUSH_COSF
+    #ifdef PNTR_COSF
+        #define PNTR_BRUSH_COSF PNTR_COSF
+    #else
+        #include <math.h>
+        #define PNTR_BRUSH_COSF cosf
+    #endif
+#endif
+
 /**
  * A saved brush state, as a linked stack in pntr_brush.saved.
  */
@@ -279,38 +297,70 @@ PNTR_BRUSH_API void pntr_brush_stroke(pntr_brush* brush) {
     }
 }
 
+/**
+ * Gets the point at the given segment of an arc action, from 0 to its segments, in degrees.
+ */
+static pntr_vector pntr_brush_arc_point(const pntr_brush_action* action, int segment) {
+    float degrees = action->startAngle + (action->endAngle - action->startAngle) * (float)segment / (float)action->segments;
+    float radians = degrees * 0.017453293f;
+    pntr_vector point;
+    point.x = action->position.x + (int)(action->radius * PNTR_BRUSH_COSF(radians));
+    point.y = action->position.y + (int)(action->radius * PNTR_BRUSH_SINF(radians));
+    return point;
+}
+
 PNTR_BRUSH_API void pntr_brush_fill(pntr_brush* brush) {
-    if (brush == NULL || brush->dst == NULL) {
+    if (brush == NULL || brush->dst == NULL || brush->pathSize <= 0) {
         return;
     }
 
-    pntr_vector brushPosition = { 0, 0 };
+    // Count the points needed, as each arc adds all of its segment points.
+    int maxPoints = 0;
+    for (int i = 0; i < brush->pathSize; i++) {
+        if (brush->path[i].type == PNTR_BRUSH_ACTION_TYPE_ARC && brush->path[i].segments > 0) {
+            maxPoints += brush->path[i].segments + 1;
+        }
+        else {
+            maxPoints++;
+        }
+    }
 
-    // Each line adds both of its end points.
-    pntr_vector points[PNTR_BRUSH_MAX_PATHS * 2];
+    pntr_vector* points = (pntr_vector*)pntr_load_memory(sizeof(pntr_vector) * (size_t)maxPoints);
+    if (points == NULL) {
+        return;
+    }
+
     int pointsSize = 0;
-
     for (int i = 0; i < brush->pathSize; i++) {
         pntr_brush_action* action = &brush->path[i];
         switch (action->type) {
             case PNTR_BRUSH_ACTION_TYPE_MOVE_TO: {
-                brushPosition = action->position;
+                // Each move starts a new sub-path, filled on its own.
+                if (pointsSize >= 3) {
+                    pntr_draw_polygon_fill(brush->dst, points, pointsSize, brush->fillStyle);
+                }
+                pointsSize = 0;
+                points[pointsSize++] = action->position;
             }
             break;
             case PNTR_BRUSH_ACTION_TYPE_LINE_TO: {
-                points[pointsSize++] = brushPosition;
                 points[pointsSize++] = action->position;
-                brushPosition = action->position;
             }
             break;
             case PNTR_BRUSH_ACTION_TYPE_ARC: {
-                pntr_draw_arc_fill(brush->dst, action->position.x, action->position.y, action->radius, action->startAngle, action->endAngle, action->segments, brush->fillStyle);
+                for (int segment = 0; action->segments > 0 && segment <= action->segments; segment++) {
+                    points[pointsSize++] = pntr_brush_arc_point(action, segment);
+                }
             }
             break;
         }
     }
 
-    pntr_draw_polygon_fill(brush->dst, points, pointsSize, brush->fillStyle);
+    if (pointsSize >= 3) {
+        pntr_draw_polygon_fill(brush->dst, points, pointsSize, brush->fillStyle);
+    }
+
+    pntr_unload_memory(points);
 }
 
 PNTR_BRUSH_API void pntr_brush_stroke_style(pntr_brush* brush, pntr_color color) {
