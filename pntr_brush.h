@@ -290,33 +290,6 @@ PNTR_BRUSH_API void pntr_brush_rect(pntr_brush* brush, int x, int y, int width, 
     pntr_brush_line_to(brush, x, y);
 }
 
-PNTR_BRUSH_API void pntr_brush_stroke(pntr_brush* brush) {
-    if (brush == NULL || brush->dst == NULL) {
-        return;
-    }
-
-    pntr_vector brushPosition = { 0, 0 };
-    int i;
-    for (i = 0; i < brush->pathSize; i++) {
-        pntr_brush_action* action = &brush->path[i];
-        switch (action->type) {
-            case PNTR_BRUSH_ACTION_TYPE_MOVE_TO: {
-                brushPosition = action->position;
-            }
-            break;
-            case PNTR_BRUSH_ACTION_TYPE_LINE_TO: {
-                pntr_draw_line_thick_vec(brush->dst, brushPosition, action->position, brush->lineWidth, brush->strokeStyle);
-                brushPosition = action->position;
-            }
-            break;
-            case PNTR_BRUSH_ACTION_TYPE_ARC: {
-                pntr_draw_arc_thick(brush->dst, action->position.x, action->position.y, action->radius, action->startAngle, action->endAngle, action->segments, brush->lineWidth, brush->strokeStyle);
-            }
-            break;
-        }
-    }
-}
-
 /**
  * Gets the point at the given segment of an arc action, from 0 to its segments, in degrees.
  */
@@ -327,6 +300,53 @@ static pntr_vector pntr_brush_arc_point(const pntr_brush_action* action, int seg
     point.x = action->position.x + (int)(action->radius * PNTR_BRUSH_COSF(radians));
     point.y = action->position.y + (int)(action->radius * PNTR_BRUSH_SINF(radians));
     return point;
+}
+
+PNTR_BRUSH_API void pntr_brush_stroke(pntr_brush* brush) {
+    if (brush == NULL || brush->dst == NULL) {
+        return;
+    }
+
+    // The current point, which a path does not have until its first action.
+    pntr_vector brushPosition = { 0, 0 };
+    bool hasPosition = false;
+
+    for (int i = 0; i < brush->pathSize; i++) {
+        pntr_brush_action* action = &brush->path[i];
+        switch (action->type) {
+            case PNTR_BRUSH_ACTION_TYPE_MOVE_TO: {
+                brushPosition = action->position;
+                hasPosition = true;
+            }
+            break;
+            case PNTR_BRUSH_ACTION_TYPE_LINE_TO: {
+                if (hasPosition) {
+                    pntr_draw_line_thick_vec(brush->dst, brushPosition, action->position, brush->lineWidth, brush->strokeStyle);
+                }
+                brushPosition = action->position;
+                hasPosition = true;
+            }
+            break;
+            case PNTR_BRUSH_ACTION_TYPE_ARC: {
+                if (action->segments <= 0) {
+                    break;
+                }
+
+                // Connect the current point to the start of the arc, then follow it to its end.
+                pntr_vector arcPosition = pntr_brush_arc_point(action, 0);
+                if (hasPosition) {
+                    pntr_draw_line_thick_vec(brush->dst, brushPosition, arcPosition, brush->lineWidth, brush->strokeStyle);
+                }
+                for (int segment = 1; segment <= action->segments; segment++) {
+                    brushPosition = pntr_brush_arc_point(action, segment);
+                    pntr_draw_line_thick_vec(brush->dst, arcPosition, brushPosition, brush->lineWidth, brush->strokeStyle);
+                    arcPosition = brushPosition;
+                }
+                hasPosition = true;
+            }
+            break;
+        }
+    }
 }
 
 PNTR_BRUSH_API void pntr_brush_fill(pntr_brush* brush) {

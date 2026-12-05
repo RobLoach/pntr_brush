@@ -102,6 +102,42 @@ int main() {
         assert(pntr_brush_measure_text(NULL, "pntr") == 0);
     }
 
+    // pntr_brush_stroke() connects arcs to the current point
+    {
+        pntr_image* canvas = pntr_gen_image_color(30, 30, PNTR_WHITE);
+        pntr_brush* strokeBrush = pntr_load_brush(canvas);
+
+        pntr_brush_begin_path(strokeBrush);
+        pntr_brush_move_to(strokeBrush, 2, 15);
+        pntr_brush_arc(strokeBrush, 15, 15, 10, 0, 90, 8);
+        pntr_brush_line_to(strokeBrush, 2, 25);
+        pntr_brush_stroke(strokeBrush);
+
+        // From the current point to the start of the arc
+        assert(pntr_image_get_color(canvas, 10, 15).value == PNTR_BLACK.value);
+        // From the end of the arc to the next line
+        assert(pntr_image_get_color(canvas, 8, 25).value == PNTR_BLACK.value);
+
+        pntr_unload_brush(strokeBrush);
+        pntr_unload_image(canvas);
+    }
+
+    // pntr_brush_stroke() starts a path without a current point at its first point
+    {
+        pntr_image* canvas = pntr_gen_image_color(30, 30, PNTR_WHITE);
+        pntr_brush* strokeBrush = pntr_load_brush(canvas);
+
+        pntr_brush_begin_path(strokeBrush);
+        pntr_brush_line_to(strokeBrush, 20, 5);
+        pntr_brush_line_to(strokeBrush, 25, 5);
+        pntr_brush_stroke(strokeBrush);
+        assert(pntr_image_get_color(canvas, 22, 5).value == PNTR_BLACK.value);
+        assert(pntr_image_get_color(canvas, 4, 1).value == PNTR_WHITE.value);
+
+        pntr_unload_brush(strokeBrush);
+        pntr_unload_image(canvas);
+    }
+
     // pntr_brush_fill() fills each sub-path separately
     {
         pntr_image* canvas = pntr_gen_image_color(40, 20, PNTR_WHITE);
