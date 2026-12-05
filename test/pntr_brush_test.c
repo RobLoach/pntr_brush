@@ -74,6 +74,34 @@ int main() {
         pntr_brush_begin_path(brush);
     }
 
+    // Functions do nothing when given a NULL brush
+    {
+        assert(pntr_load_brush(NULL) == NULL);
+        pntr_unload_brush(NULL);
+        pntr_brush_reset(NULL);
+        pntr_brush_fill_rect(NULL, 0, 0, 10, 10);
+        pntr_brush_stroke_rect(NULL, 0, 0, 10, 10);
+        pntr_brush_clear_rect(NULL, 0, 0, 10, 10);
+        pntr_brush_stroke_text(NULL, "pntr", 0, 0);
+        pntr_brush_fill_text(NULL, "pntr", 0, 0);
+        pntr_brush_draw_image(NULL, gradient, 0, 0);
+        pntr_brush_begin_path(NULL);
+        pntr_brush_move_to(NULL, 0, 0);
+        pntr_brush_line_to(NULL, 10, 10);
+        pntr_brush_arc(NULL, 10, 10, 5, 0, 90, 8);
+        pntr_brush_rect(NULL, 0, 0, 10, 10);
+        pntr_brush_close_path(NULL);
+        pntr_brush_fill(NULL);
+        pntr_brush_stroke(NULL);
+        pntr_brush_save(NULL);
+        pntr_brush_restore(NULL);
+        pntr_brush_line_width(NULL, 2);
+        pntr_brush_stroke_style(NULL, PNTR_RED);
+        pntr_brush_fill_style(NULL, PNTR_RED);
+        pntr_brush_font(NULL, font);
+        assert(pntr_brush_measure_text(NULL, "pntr") == 0);
+    }
+
     // pntr_brush_fill() fills each sub-path separately
     {
         pntr_image* canvas = pntr_gen_image_color(40, 20, PNTR_WHITE);

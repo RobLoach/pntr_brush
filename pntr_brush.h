@@ -182,6 +182,10 @@ PNTR_BRUSH_API void pntr_unload_brush(pntr_brush* brush) {
 }
 
 PNTR_BRUSH_API void pntr_brush_reset(pntr_brush* brush) {
+    if (brush == NULL) {
+        return;
+    }
+
     brush->fillStyle = PNTR_BLACK;
     brush->strokeStyle = PNTR_BLACK;
     brush->lineWidth = 1;
@@ -189,10 +193,18 @@ PNTR_BRUSH_API void pntr_brush_reset(pntr_brush* brush) {
 }
 
 PNTR_BRUSH_API void pntr_brush_fill_rect(pntr_brush* brush, int x, int y, int width, int height) {
+    if (brush == NULL || brush->dst == NULL) {
+        return;
+    }
+
     pntr_draw_rectangle_fill(brush->dst, x, y, width, height, brush->fillStyle);
 }
 
 PNTR_BRUSH_API void pntr_brush_stroke_rect(pntr_brush* brush, int x, int y, int width, int height) {
+    if (brush == NULL || brush->dst == NULL) {
+        return;
+    }
+
     pntr_draw_rectangle_thick(brush->dst, x, y, width, height, brush->lineWidth, brush->strokeStyle);
 }
 
@@ -224,6 +236,10 @@ PNTR_BRUSH_API void pntr_brush_clear_rect(pntr_brush* brush, int posX, int posY,
 }
 
 PNTR_BRUSH_API void pntr_brush_begin_path(pntr_brush* brush) {
+    if (brush == NULL) {
+        return;
+    }
+
     brush->pathSize = 0;
 }
 
@@ -275,6 +291,10 @@ PNTR_BRUSH_API void pntr_brush_rect(pntr_brush* brush, int x, int y, int width, 
 }
 
 PNTR_BRUSH_API void pntr_brush_stroke(pntr_brush* brush) {
+    if (brush == NULL || brush->dst == NULL) {
+        return;
+    }
+
     pntr_vector brushPosition = { 0, 0 };
     int i;
     for (i = 0; i < brush->pathSize; i++) {
@@ -390,6 +410,10 @@ PNTR_BRUSH_API void pntr_brush_close_path(pntr_brush* brush) {
 }
 
 PNTR_BRUSH_API void pntr_brush_draw_image(pntr_brush* brush, pntr_image* image, int posX, int posY) {
+    if (brush == NULL || brush->dst == NULL) {
+        return;
+    }
+
     pntr_draw_image(brush->dst, image, posX, posY);
 }
 
