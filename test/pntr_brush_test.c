@@ -74,6 +74,34 @@ int main() {
         pntr_brush_begin_path(brush);
     }
 
+    // pntr_brush_clear_rect()
+    {
+        pntr_image* canvas = pntr_gen_image_color(20, 20, PNTR_RED);
+        pntr_brush* clearBrush = pntr_load_brush(canvas);
+
+        pntr_brush_clear_rect(clearBrush, 5, 5, 4, 4);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 5, 5)) == 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 8, 8)) == 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 4, 4)) == 255);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 9, 9)) == 255);
+
+        // Clipped to the image bounds
+        pntr_brush_clear_rect(clearBrush, -5, -5, 7, 7);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 0, 0)) == 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 1, 1)) == 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 2, 2)) == 255);
+        pntr_brush_clear_rect(clearBrush, 18, 18, 10, 10);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 19, 19)) == 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 17, 17)) == 255);
+
+        // Clears the whole image
+        pntr_brush_clear_rect(clearBrush, 0, 0, 0, 0);
+        assert(pntr_color_a(pntr_image_get_color(canvas, 10, 10)) == 0);
+
+        pntr_unload_brush(clearBrush);
+        pntr_unload_image(canvas);
+    }
+
     // pntr_brush_save(), pntr_brush_restore()
     {
         pntr_brush_reset(brush);

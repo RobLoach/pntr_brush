@@ -168,30 +168,24 @@ PNTR_BRUSH_API void pntr_brush_stroke_rect(pntr_brush* brush, int x, int y, int 
 #endif
 
 PNTR_BRUSH_API void pntr_brush_clear_rect(pntr_brush* brush, int posX, int posY, int width, int height) {
-    if (width == 0 && height == 0) {
-        pntr_clear_background(brush->dst, PNTR_WHITE);
+    if (brush == NULL || brush->dst == NULL) {
         return;
     }
 
-    if (posX < 0) {
-        width += posX;
-        posX = 0;
-    }
-    if (posY < 0) {
-        width += posX;
-        posX = 0;
-    }
-    if (posX + width >= brush->dst->width) {
-        width = posX - brush->dst->width;
-    }
-    if (posY + height >= brush->dst->height) {
-        height = posY - brush->dst->height;
+    if (width == 0 && height == 0) {
+        pntr_clear_background(brush->dst, PNTR_BLANK);
+        return;
     }
 
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-            pntr_color* col = &PNTR_BRUSH_PIXEL(brush->dst, x, y);
-            pntr_color_set_a(col, 0);
+    // Clip the rectangle to the destination image.
+    int minX = posX < 0 ? 0 : posX;
+    int minY = posY < 0 ? 0 : posY;
+    int maxX = posX + width > brush->dst->width ? brush->dst->width : posX + width;
+    int maxY = posY + height > brush->dst->height ? brush->dst->height : posY + height;
+
+    for (int y = minY; y < maxY; y++) {
+        for (int x = minX; x < maxX; x++) {
+            PNTR_BRUSH_PIXEL(brush->dst, x, y) = PNTR_BLANK;
         }
     }
 }
